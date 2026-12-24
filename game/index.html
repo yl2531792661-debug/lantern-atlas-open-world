@@ -1,0 +1,425 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Lantern Atlas — an open world of six tides</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b1026;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#f3e9cf}
+#wrap{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.panel{position:absolute;background:linear-gradient(160deg,rgba(24,20,52,.88),rgba(10,12,34,.92));border:1px solid rgba(232,197,116,.55);border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+#hud{top:14px;left:14px;padding:10px 14px;min-width:300px}
+#hud h1{font-size:19px;margin:0;letter-spacing:2px;color:#f6d98a}#hud .sub{font-size:11px;letter-spacing:1.5px;color:#cbbd93;margin:2px 0 8px}
+.bar{height:9px;background:#241d45;border-radius:6px;overflow:hidden;margin:4px 0;border:1px solid #574a7d}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .2s}
+#hp i{background:linear-gradient(90deg,#e2543e,#f2a03d)}#st i{background:linear-gradient(90deg,#3fae7a,#b7e26b)}#xp i{background:linear-gradient(90deg,#7a5fd0,#e8c574)}
+.row{display:flex;justify-content:space-between;font-size:12px;color:#e8dcbb}
+#quest{top:14px;right:14px;width:300px;padding:11px 14px}
+#quest h2,#ledger h2{font-size:13px;margin:0 0 6px;letter-spacing:2px;color:#f6d98a}
+#quest p{margin:0;font-size:13px;line-height:1.45}#quest .dist{color:#9fd8c9;font-size:12px;margin-top:5px}
+#ledger{right:14px;top:190px;width:300px;padding:11px 14px;font-size:12px;line-height:1.65}
+#ledger b{color:#f6d98a;float:right}
+#forecast{left:14px;bottom:100px;width:330px;padding:11px 14px;font-size:12.5px;line-height:1.5}
+#forecast h2{font-size:13px;margin:0 0 5px;letter-spacing:2px;color:#9fd8c9}
+#banner{position:absolute;left:50%;bottom:52px;z-index:3;transform:translateX(-50%);padding:7px 20px;border-radius:999px;background:rgba(12,10,36,.82);border:1px solid rgba(232,197,116,.6);font-size:13px;letter-spacing:2.5px;color:#f6d98a;white-space:nowrap}
+#toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);padding:9px 18px;border-radius:12px;background:rgba(20,16,48,.92);border:1px solid #e8c574;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#keys{position:absolute;bottom:14px;right:14px;font-size:11.5px;color:#cbbd93;background:rgba(10,12,34,.75);padding:7px 12px;border-radius:10px;border:1px solid rgba(232,197,116,.35)}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,6,22,.55)}
+#card{width:min(880px,92vw);max-height:88vh;overflow:auto;padding:26px 32px}
+#card h2{color:#f6d98a;letter-spacing:2px;margin:0 0 10px}#card table{width:100%;border-collapse:collapse;font-size:13px}
+#card td{padding:4px 6px;border-bottom:1px solid rgba(232,197,116,.18)}#card td:last-child{text-align:right;color:#f6d98a}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.kind{border:1px solid rgba(232,197,116,.35);border-radius:10px;padding:9px;font-size:12px;background:rgba(255,255,255,.03)}
+.kind b{color:#f6d98a;display:block;font-size:13px}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(38,30,86,.25),rgba(5,5,20,.72));text-align:center;z-index:5}
+#title h1{font-size:64px;margin:0;letter-spacing:6px;color:#f6d98a;text-shadow:0 4px 30px #000}
+#title p{max-width:640px;line-height:1.6;font-size:16px;color:#efe3c2;text-shadow:0 2px 8px #000}
+#title .nums{letter-spacing:2px;color:#9fd8c9;font-size:14px}
+button{font-family:inherit;font-size:17px;letter-spacing:2px;padding:12px 34px;border-radius:999px;border:1px solid #e8c574;background:linear-gradient(180deg,#3a2c6e,#241a4e);color:#f6d98a;cursor:pointer}
+button:hover{background:linear-gradient(180deg,#4a3a8a,#2c2060)}
+#title{background:radial-gradient(ellipse at 50% 42%,rgba(16,12,44,.04),rgba(8,7,32,.66) 82%),linear-gradient(rgba(10,8,38,.16),rgba(10,8,38,.40))} #title img.hero{height:190px;filter:drop-shadow(0 14px 24px rgba(0,0,0,.6));cursor:pointer} .lucide{width:15px;height:15px;vertical-align:-2px;color:#f6d98a}</style></head><body><div id="wrap">
+<canvas id="cv"></canvas><div id="pixi" style="position:absolute;inset:0;pointer-events:none"></div><div id="tsp" style="position:absolute;inset:0;pointer-events:none;z-index:4"></div>
+<div id="banner" style="display:none">6 DISTRICTS · 12 LANDMARKS · 96 RELICS · 16 KINDS · 6 TIDE BELLS · 8 ERRANDS</div>
+<div id="hud" class="panel" style="display:none"><h1>THE LANTERN ATLAS</h1><div class="sub" id="clock">DAY 1 · DAWN · LOW TIDE</div>
+<div class="row"><span><i data-lucide="heart"></i> Lantern-keeper</span><span id="hpv"></span></div><div class="bar" id="hp"><i></i></div>
+<div class="row"><span><i data-lucide="zap"></i> Stamina</span><span id="stv"></span></div><div class="bar" id="st"><i></i></div>
+<div class="row"><span><i data-lucide="sparkles"></i> Atlas level <span id="lvl"></span></span><span id="xpv"></span></div><div class="bar" id="xp"><i></i></div></div>
+<div id="quest" class="panel" style="display:none"><h2><i data-lucide="scroll-text"></i> CURRENT ERRAND</h2><p id="qtext"></p><div class="dist" id="qdist"></div></div>
+<div id="ledger" class="panel" style="display:none"><h2><i data-lucide="book-open"></i> EXPEDITION LEDGER</h2><div id="lrows"></div></div>
+<div id="forecast" class="panel" style="display:none"><h2><i data-lucide="waves"></i> TIDE FORECAST — BEFORE YOU RING</h2><div id="ftext"></div></div>
+<div id="toast"></div>
+<div id="keys" style="display:none">WASD move · SHIFT run · E interact / ride cart · F ring bell · M map · C codex · L ledger · SPACE lantern flare</div>
+<div id="overlay"><div id="card" class="panel"></div></div>
+<div id="title"><img class="hero" id="heroImg" src="art/hero.webp" title="Click to swap keeper"><h1>THE LANTERN ATLAS</h1>
+<p>You are the last lantern-keeper of a drowned atlas. Cross six districts on foot or by lantern-cart, carry errands between twelve landmarks, gather ninety-six relics of sixteen kinds — and ring the tide bells: every ring floods one shore and drains another, changing what the world lets you reach.</p>
+<p class="nums">6 DISTRICTS · 12 LANDMARKS · 96 RELICS · 16 KINDS · 6 TIDE BELLS · 8 ERRANDS · 1 PENGUIN</p>
+<button id="start">LIGHT THE LANTERN</button>
+<p style="font-size:13px">WASD move · SHIFT run · E interact · F ring a tide bell · M map · C codex · H swap keeper · N music</p></div>
+</div>
+<script src="vendor/pixi.min.js"></script><script src="vendor/tsparticles.slim.bundle.min.js"></script><script src="vendor/lucide.min.js"></script>
+<script>
+"use strict";
+if(window.lucide)lucide.createIcons();
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W=0,H=0;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',rs);rs();
+// deterministic rng
+let seed=20261224;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+const WORLD={w:3400,h:2500};
+const DISTRICTS=[
+ {name:'Emberwick Fields',x:0,y:0,w:1150,h:850,c:'#557a58',c2:'#3d5c43',tex:'grass'},
+ {name:'The Gilt Marsh',x:1150,y:0,w:1150,h:850,c:'#386f66',c2:'#27544e',tex:'marsh'},
+ {name:'Cinderpine Wood',x:2300,y:0,w:1100,h:850,c:'#2e5946',c2:'#1f4033',tex:'grass',tint:'rgba(18,52,40,.42)'},
+ {name:'Saltglass Shore',x:0,y:850,w:1150,h:850,c:'#97805a',c2:'#75603f',tex:'sand'},
+ {name:'The Drowned Atlas',x:1150,y:850,w:1150,h:850,c:'#335a80',c2:'#244363',tex:'water'},
+ {name:'Violet Steppe',x:2300,y:850,w:1100,h:1650,c:'#57467a',c2:'#41335c',tex:'violet'},
+ {name:'Lantern Hollow',x:0,y:1700,w:2300,h:800,c:'#466852',c2:'#334e3d',tex:'grass',tint:'rgba(30,44,86,.22)'}];
+const LANDMARKS=[
+ {n:'First Lantern',x:420,y:420,icon:'🏮',d:'Where every atlas begins.'},
+ {n:'Windmill of Hours',x:920,y:300,icon:'🌀',d:'Its sails turn yesterday.'},
+ {n:'Gilt Ferry',x:1400,y:520,icon:'⛵',d:'Pays in memories, not coin.'},
+ {n:'Marsh Observatory',x:1980,y:300,icon:'🔭',d:'Watches stars under water.'},
+ {n:'Cinderpine Gate',x:2620,y:460,icon:'🌲',d:'The pines remember fire.'},
+ {n:'Ember Shrine',x:3120,y:260,icon:'🔥',d:'A flame that refuses rain.'},
+ {n:'Saltglass Lighthouse',x:360,y:1180,icon:'🗼',d:'Beams made of noon.'},
+ {n:'Wreck of the Cartographer',x:880,y:1450,icon:'⚓',d:'Her maps still argue.'},
+ {n:'Sunken Reading Room',x:1620,y:1250,icon:'📚',d:'Books breathe through reeds.'},
+ {n:'Bell of the Deep',x:2080,y:1520,icon:'🔔',d:'Rings only underwater, mostly.'},
+ {n:'Steppe Standing Stones',x:2680,y:1180,icon:'🗿',d:'Twelve stones, one missing.'},
+ {n:'The Ninth Lantern',x:1600,y:2150,icon:'✦',d:'The atlas ends where it lit.'}];
+const BELLS=LANDMARKS.filter((_,i)=>i%2===0).map(l=>({x:l.x+90,y:l.y+70,n:l.n}));
+const KINDS=['Tide Pearl','Ember Seed','Salt Rose','Map Fragment','Gilt Feather','Pine Amber','Glass Eel','Hour Petal','Marsh Opal','Cinder Coin','Steppe Rune','Reed Flute','Star Shell','Fog Bottle','Iron Acorn','Moon Moth'];
+const KICON=['●','◆','✿','▦','🪶','⬣','~','✾','◉','◎','ᚱ','♪','★','⚗','⬢','🦋'];
+const relics=[];for(let i=0;i<96;i++){const k=i%16;relics.push({x:120+rnd()*(WORLD.w-240),y:120+rnd()*(WORLD.h-240),k,got:false,tide:i%3})}
+// tide: 0 low (shore relics),1 mid,2 high (deep relics); relic visible/collectable when tide matches its layer or mid
+const trees=[];for(let i=0;i<430;i++)trees.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,s:.5+rnd()*.55,h:rnd()});
+const rocks=[];for(let i=0;i<160;i++)rocks.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,s:.6+rnd()});
+const flowers=[];for(let i=0;i<900;i++)flowers.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,c:['#f6d98a','#e88bb0','#9fd8c9','#c9a8e8','#fff'][i%5]});
+const npcs=LANDMARKS.map((l,i)=>({x:l.x+50,y:l.y+40,n:['Mara','Old Fen','Ivo','Sister Pell','Tomas','Aunt Ember','Captain Salt','The Cartographer','Librarian Wren','Brother Deep','Stone-Mother','Keeper Nine'][i],line:['The tide took my fence again. Ring a bell, would you?','Every relic you log, the atlas breathes easier.','Carts run the lantern roads. Fast, if your stomach agrees.','Stars look best through marsh water. Trust me.','The pines lean toward whoever carries fire kindly.','Rain is just the sky asking for a story.','Mind the wisps after dark — flare your lantern!','My maps disagree, so the world compromises.','Shh. The books are dreaming in chapters.','Deep bells ring for those who listen twice.','One stone walked off. We do not chase it.','You lit the first lantern. Finish the sentence.'][i]}));
+const ERRANDS=[
+ {from:0,to:1,item:'a jar of dawn',pay:60},{from:1,to:3,item:'the hourglass key',pay:90},
+ {from:3,to:5,item:'a cinder in a teacup',pay:120},{from:5,to:10,item:'the missing stone’s name',pay:150},
+ {from:10,to:8,item:'a dry book (impossible)',pay:180},{from:8,to:6,item:'a bottle of noon',pay:210},
+ {from:6,to:11,item:'the last unlit wick',pay:260},{from:11,to:0,item:'the finished atlas',pay:400}];
+const P={x:700,y:560,hp:100,st:100,xp:0,lvl:1,face:1,walk:0,riding:false,flare:0};
+const G={started:false,t:0,day:1,clock:.32,tide:0,score:0,coins:0,errand:0,carrying:false,errandT:0,relics:0,kinds:new Set(),bells:0,talks:0,wispsBanished:0,dist:0,overlay:null,weather:'clear',penguin:false,log:[]};
+const cart={x:520,y:560};
+const wisps=[];for(let i=0;i<14;i++)wisps.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,ph:rnd()*6.28,cool:0});
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+ if(e.key===' '){e.preventDefault();flare()}
+ if(['m','c','l'].includes(e.key.toLowerCase()))toggleOverlay(e.key.toLowerCase());
+ if(e.key.toLowerCase()==='h'){heroKind=heroKind==='hero'?'heroine':'hero';const hi=document.getElementById('heroImg');if(hi)hi.src='art/'+heroKind+'.webp';toast('Keeper swapped — '+(heroKind==='hero'?'he':'she')+' carries the lantern now.')} if(e.key.toLowerCase()==='n'){musicOn=!musicOn;toast(musicOn?'🎵 Music on':'🔇 Music off')} if(e.key.toLowerCase()==='e')interact(); if(e.key.toLowerCase()==='f')ringBell();
+ if(e.key==='Escape')closeOverlay();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const $=id=>document.getElementById(id);
+let toastT=0;function toast(s){$('toast').innerHTML=s;$('toast').style.opacity=1;toastT=3.2}
+function log(s){G.log.unshift(s);G.log=G.log.slice(0,6)}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ART={};['hero','heroine','penguin','ghost','lighthouse','windmill','shrine','ferry','observatory','pinegate','readingroom','stones','oak','pine','violet','reeds','rocks','cart','bell','relic','npc1','npc2','npc3','npc4'].forEach(n=>{const i=new Image();i.src='art/'+n+'.webp';ART[n]=i});
+const LMART=['shrine','windmill','ferry','observatory','pinegate','shrine','lighthouse','ferry','readingroom','bell','stones','lighthouse'];
+let heroKind='hero';
+// AI ground textures (one sprite-sheet, six seamless tiles) — mirrored tiling hides seams
+const TEX={},PAT={};
+['grass','stone','sand','marsh','violet','water'].forEach(n=>{const i=new Image();i.src='art/tex-'+n+'.webp';TEX[n]=i;
+ i.onload=()=>{const m=document.createElement('canvas');m.width=m.height=768;const g=m.getContext('2d');
+  g.drawImage(i,0,0,384,384);g.save();g.translate(768,0);g.scale(-1,1);g.drawImage(i,0,0,384,384);g.restore();
+  g.save();g.translate(0,768);g.scale(1,-1);g.drawImage(i,0,0,384,384);g.restore();
+  g.save();g.translate(768,768);g.scale(-1,-1);g.drawImage(i,0,0,384,384);g.restore();
+  const pat=ctx.createPattern(m,'repeat');if(pat&&pat.setTransform)pat.setTransform(new DOMMatrix().scale(.62));PAT[n]=pat}});
+function groundPat(d){ // tide wet/dry: high tide floods shore+marsh toward water, low tide dries the atlas
+ if(G.tide===2&&(d.tex==='sand'))return PAT.marsh||PAT[d.tex];
+ if(G.tide===0&&d.tex==='water')return PAT.marsh||PAT[d.tex];
+ return PAT[d.tex]}
+function spr(n,x,y,h,flip,alpha){const i=ART[n];if(!i||!i.complete||!i.naturalWidth)return false;const w=h*i.naturalWidth/i.naturalHeight;
+ ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);if(alpha!=null)ctx.globalAlpha=alpha;
+ ctx.fillStyle='rgba(20,16,40,.28)';ctx.beginPath();ctx.ellipse(0,2,w*.36,Math.max(5,h*.055),0,0,7);ctx.fill();
+ ctx.drawImage(i,-w/2,-h,w,h);ctx.restore();return true}
+const FX=[];function burst(x,y,col,n,sp,life,size){for(let i=0;i<(n||26);i++){const a=Math.random()*6.28,v=(.3+Math.random()*.7)*(sp||190);
+ FX.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:0,life:(life||.9)*(0.6+Math.random()*.7),col,size:(size||4)*(0.6+Math.random())})}}
+const RINGS=[];function ring(x,y,col,max){RINGS.push({x,y,t:0,col,max:max||320})}
+// WebAudio synth BGM + SFX (no external audio)
+let AC=null,musicOn=true,bgmTimer=null;
+function audio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ const notes=[261.6,293.7,329.6,392,440,523.3,587.3,659.3];let step=0;
+ const play=()=>{if(!musicOn||!AC)return;const night=G.clock<.28||G.clock>.76;
+  const seq=night?[0,2,4,2,5,4,2,1]:[0,2,4,7,5,4,2,4];const f=notes[seq[step%8]]*(night?.5:1);step++;
+  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.exponentialRampToValueAtTime(night?.05:.07,AC.currentTime+.08);
+  g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+1.6);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+1.7);
+  if(step%4===0){const b=AC.createOscillator(),bg=AC.createGain();b.type='triangle';b.frequency.value=night?65.4:130.8;
+   bg.gain.setValueAtTime(.05,AC.currentTime);bg.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+2.4);
+   b.connect(bg).connect(AC.destination);b.start();b.stop(AC.currentTime+2.5)}};
+ play();bgmTimer=setInterval(play,950)}
+function sfx(kind){if(!AC)return;const t=AC.currentTime;
+ const tone=(f,d,type,vol,slide)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)};
+ if(kind==='bell'){tone(196,2.6,'sine',.22);tone(392,2,'sine',.1);tone(98,3,'sine',.14)}
+ else if(kind==='relic'){tone(880,.5,'sine',.12,1320);tone(1320,.7,'sine',.07)}
+ else if(kind==='flare'){tone(520,.6,'triangle',.16,1560)}
+ else if(kind==='hurt'){tone(220,.35,'sawtooth',.08,110)}
+ else if(kind==='quest'){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.7,'sine',.11),i*130))}
+ else if(kind==='talk'){tone(660,.25,'sine',.07,880)}}
+function tideName(){return['LOW TIDE','MID TIDE','HIGH TIDE'][G.tide]}
+function forecast(){const next=(G.tide+1)%3;const gain=relics.filter(r=>!r.got&&(r.tide===next)).length;const lose=relics.filter(r=>!r.got&&r.tide===G.tide).length;
+ return `Ringing any bell turns <b>${tideName()}</b> → <b>${['LOW','MID','HIGH'][next]} TIDE</b>.<br>🌊 <b>${gain}</b> relics surface on the ${['shore','shallows','deep'][next]} · <b>${lose}</b> sink out of reach.<br>Route to your errand ${next===2?'crosses flooded marsh (slow)':'runs dry and fast'}. Decide before you ring.`}
+function questText(){if(G.errand>=ERRANDS.length)return'All eight errands done. The atlas is lit — free-roam, finish the codex, find the penguin.';
+ const e=ERRANDS[G.errand];return G.carrying?`Carry <b>${e.item}</b> to <b>${LANDMARKS[e.to].n}</b>.`:`Collect <b>${e.item}</b> from <b>${LANDMARKS[e.from].n}</b> (talk, E).`}
+function updateHUD(){
+ const hh=Math.floor(G.clock*24),mm=Math.floor((G.clock*24-hh)*60);
+ const phase=G.clock<.25?'NIGHT':G.clock<.35?'DAWN':G.clock<.7?'DAY':G.clock<.8?'DUSK':'NIGHT';
+ $('clock').textContent=`DAY ${G.day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} ${phase} · ${tideName()} · ${G.weather.toUpperCase()}`;
+ $('hp').firstElementChild.style.width=P.hp+'%';$('st').firstElementChild.style.width=P.st+'%';
+ $('xp').firstElementChild.style.width=(P.xp%100)+'%';$('hpv').textContent=Math.round(P.hp)+'/100';
+ $('stv').textContent=Math.round(P.st)+'/100';$('lvl').textContent=P.lvl;$('xpv').textContent=P.xp+' xp';
+ $('qtext').innerHTML=questText();
+ if(G.errand<ERRANDS.length){const e=ERRANDS[G.errand],t=LANDMARKS[G.carrying?e.to:e.from];
+  $('qdist').textContent=`➤ ${t.n} · ${Math.round(dist(P,t))} paces ${P.riding?'· riding the lantern-cart':''}`;}
+ else $('qdist').textContent='✦ Atlas complete';
+ $('lrows').innerHTML=
+  `Relics logged <b>${G.relics}/96</b><br>Kinds in codex <b>${G.kinds.size}/16</b><br>Errands done <b>${Math.min(G.errand,8)}/8</b><br>Tide bells rung <b>${G.bells}</b><br>Wisps banished <b>${G.wispsBanished}</b><br>Distance crossed <b>${(G.dist/1000).toFixed(1)}k paces</b><br>Coins <b>${G.coins}</b><br>Score <b>${G.score}</b>`+
+  (G.log.length?'<hr style="border-color:rgba(232,197,116,.25)">'+G.log.map(s=>'· '+s).join('<br>'):'');
+ $('ftext').innerHTML=forecast();
+}
+function gainXP(n){P.xp+=n;const nl=1+Math.floor(P.xp/100);if(nl>P.lvl){P.lvl=nl;P.hp=100;toast(`<i data-lucide="sparkles"></i> Atlas level ${nl}! Lantern burns brighter.`);log('Reached level '+nl)}}
+function flare(){if(!G.started||P.flare>0)return;P.flare=1.2;let n=0;
+ for(const w of wisps)if(dist(P,w)<260){w.x+= (w.x-P.x)*2;w.y+=(w.y-P.y)*2;w.cool=6;n++}
+ if(n){G.wispsBanished+=n;G.score+=n*25;toast(`🏮 Lantern flare banished ${n} wisp${n>1?'s':''} (+${n*25})`);log(`Flare banished ${n} wisps`)}burst(P.x,P.y-30,'#f6d98a',42,300,1,5);ring(P.x,P.y,'#f6d98a',280);sfx('flare')}
+function nearest(list,max){let best=null,bd=max;for(const o of list){const d=dist(P,o);if(d<bd){bd=d;best=o}}return best}
+function interact(){if(!G.started)return;
+ if(P.riding){P.riding=false;cart.x=P.x+40;cart.y=P.y+20;toast('You step down from the lantern-cart.');return}
+ if(dist(P,cart)<80){P.riding=true;toast('🛒 Riding the lantern-cart — twice as fast. E to step down.');log('Took the lantern-cart');return}
+ const npc=nearest(npcs,90);
+ if(npc){G.talks++;const e=ERRANDS[G.errand];
+  if(e&&!G.carrying&&LANDMARKS[e.from]===LANDMARKS[npcs.indexOf(npc)]){G.carrying=true;G.errandT=0;toast(`📦 ${npc.n} hands you <b>${e.item}</b>.<br>“To ${LANDMARKS[e.to].n}, keeper. Swiftly!”`);log('Collected '+e.item)}
+  else if(e&&G.carrying&&LANDMARKS[e.to]===LANDMARKS[npcs.indexOf(npc)]){const bonus=Math.max(0,Math.round(120-G.errandT));const pay=e.pay+bonus;
+   G.coins+=pay;G.score+=pay;G.carrying=false;G.errand++;gainXP(40);
+   burst(P.x,P.y-50,'#b7e26b',56,300,1.3,5);sfx('quest');toast(`✦ Errand complete! +${pay} coins${bonus?' (swift bonus +'+bonus+')':''}<br>${npc.n}: “The atlas turns a page.”`);log(`Errand done +${pay}`);
+   if(G.errand>=ERRANDS.length)setTimeout(showSettlement,600);}
+  else toast(`💬 <b>${npc.n}</b>: “${npc.line}”`);
+  return}
+ const lm=nearest(LANDMARKS,110);if(lm)toast(`${lm.icon} <b>${lm.n}</b><br>${lm.d}`);
+}
+function ringBell(){if(!G.started)return;const b=nearest(BELLS,120);
+ if(!b){toast('No tide bell within reach. Bells stand beside every second landmark.');return}
+ G.tide=(G.tide+1)%3;G.bells++;G.score+=30;gainXP(10);
+ toast(`🔔 The bell of ${b.n} tolls — the world turns to <b>${tideName()}</b>.<br>Shores ${G.tide===2?'flood':G.tide===0?'drain bare':'settle'}. New relics surface.`);
+ log(`Rang ${b.n} → ${tideName()}`);burst(b.x,b.y-60,'#9fd8c9',70,340,1.5,5);ring(b.x,b.y,'#9fd8c9',560);ring(b.x,b.y,'#f6d98a',380);sfx('bell')}
+function toggleOverlay(k){if(G.overlay===k){closeOverlay();return}G.overlay=k;$('overlay').style.display='flex';
+ if(k==='m')showMap();if(k==='c')showCodex();if(k==='l')showSettlement();}
+function closeOverlay(){G.overlay=null;$('overlay').style.display='none'}
+function showMap(){$('card').innerHTML=`<h2>🗺 THE LANTERN ATLAS — 6 DISTRICTS · 12 LANDMARKS</h2>
+ <canvas id="mapcv" width="800" height="560" style="width:100%;border-radius:10px"></canvas>
+ <p style="font-size:13px">Gold ✦ = you · 🏮 = landmarks · 🔔 = tide bells · dashed gold = your errand route. Press M to close.</p>`;
+ const c=$('mapcv').getContext('2d'),sx=800/WORLD.w,sy=560/WORLD.h;
+ c.fillStyle='#12102e';c.fillRect(0,0,800,560);
+ for(const d of DISTRICTS){c.globalAlpha=.92;c.fillStyle=d.c;c.fillRect(d.x*sx,d.y*sy,d.w*sx,d.h*sy);c.globalAlpha=1;
+  c.strokeStyle='rgba(232,197,116,.4)';c.lineWidth=1.5;c.strokeRect(d.x*sx,d.y*sy,d.w*sx,d.h*sy);
+  c.fillStyle='#f6d98a';c.font='bold 15px Georgia';c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=5;c.fillText(d.name,(d.x+24)*sx,(d.y+44)*sy);c.shadowBlur=0}
+ c.strokeStyle='rgba(216,190,140,.55)';c.lineWidth=5;c.beginPath();
+ LANDMARKS.forEach((l,i)=>i?c.lineTo(l.x*sx,l.y*sy):c.moveTo(l.x*sx,l.y*sy));c.stroke();
+ if(G.errand<ERRANDS.length){const e=ERRANDS[G.errand],a=LANDMARKS[e.from],b=LANDMARKS[e.to];
+  c.strokeStyle='#f6d98a';c.setLineDash([8,7]);c.lineWidth=3;c.beginPath();c.moveTo(a.x*sx,a.y*sy);c.lineTo(b.x*sx,b.y*sy);c.stroke();c.setLineDash([])}
+ LANDMARKS.forEach((l,li)=>{const im=ART[LMART[li]];if(im&&im.complete&&im.naturalWidth){const h=44,w=h*im.naturalWidth/im.naturalHeight;c.drawImage(im,l.x*sx-w/2,l.y*sy-h+8,w,h)}else{c.font='19px serif';c.fillText(l.icon,l.x*sx-9,l.y*sy+7)}});
+ for(const b of BELLS)c.fillText('🔔',b.x*sx-9,b.y*sy+7);
+ c.fillStyle='#fff2c4';c.beginPath();c.arc(P.x*sx,P.y*sy,8,0,7);c.fill();c.strokeStyle='#8a6a1f';c.stroke();
+ c.fillStyle='#f6d98a';c.font='bold 13px Georgia';c.fillText('YOU',P.x*sx+12,P.y*sy+4);}
+function showCodex(){const counts=KINDS.map((_,k)=>relics.filter(r=>r.k===k&&r.got).length);
+ $('card').innerHTML=`<h2>📖 RELIC CODEX — ${G.kinds.size}/16 KINDS · ${G.relics}/96 LOGGED</h2>
+ <p style="font-size:13px">Relics surface by tide layer: shore relics at LOW, shallows at MID, deep relics at HIGH. Ring bells to change what the world reveals.</p>
+ <div class="grid">${KINDS.map((n,k)=>`<div class="kind"><b>${KICON[k]} ${n}</b>${counts[k]}/6 logged<br>${['🌊 shore · LOW tide','🌊 shallows · MID tide','🌊 deep · HIGH tide'][k%3]}</div>`).join('')}</div>
+ <p style="font-size:13px">Press C to close.</p>`}
+function showSettlement(){const rows=[['Errands completed',Math.min(G.errand,8)+' / 8',Math.min(G.errand,8)*150],
+ ['Relics logged',G.relics+' / 96',G.relics*20],['Codex kinds',G.kinds.size+' / 16',G.kinds.size*60],
+ ['Tide bells rung',G.bells,G.bells*30],['Wisps banished',G.wispsBanished,G.wispsBanished*25],
+ ['Distance crossed',(G.dist/1000).toFixed(1)+'k paces',Math.round(G.dist/50)],
+ ['The penguin',G.penguin?'found 🐧':'still hiding',G.penguin?500:0]];
+ const total=rows.reduce((s,r)=>s+r[2],0)+G.coins;
+ $('card').innerHTML=`<h2>✦ EXPEDITION SETTLEMENT — DAY ${G.day}</h2><table>
+ ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>+${r[2]}</td></tr>`).join('')}
+ <tr><td>Coins earned</td><td>${G.coins}</td><td>+${G.coins}</td></tr>
+ <tr><td><b>ATLAS SCORE</b></td><td></td><td><b>${total}</b></td></tr></table>
+ <p style="font-size:13.5px;line-height:1.6">${G.errand>=8?'The eighth errand is delivered and every lantern answers the next. Somewhere south, a small penguin applauds with its whole body.':'The atlas is not finished with you yet, keeper. Errands, relics and one penguin remain.'}</p>
+ <p style="font-size:13px">Press L or Esc to keep exploring.</p>`;G.overlay='l';$('overlay').style.display='flex'}
+// ---- world drawing ----
+function cam(){return{x:Math.max(0,Math.min(WORLD.w-W,P.x-W/2)),y:Math.max(0,Math.min(WORLD.h-H,P.y-H/2))}}
+function draw(){const c=cam();ctx.save();ctx.translate(-c.x,-c.y);
+ for(const d of DISTRICTS){ctx.fillStyle=d.c;ctx.fillRect(d.x,d.y,d.w,d.h);
+  const pat=groundPat(d);if(pat){ctx.save();ctx.beginPath();ctx.rect(d.x,d.y,d.w,d.h);ctx.clip();
+   ctx.globalAlpha=.96;ctx.fillStyle=pat;ctx.fillRect(d.x,d.y,d.w,d.h);ctx.globalAlpha=1;
+   if(d.tint){ctx.fillStyle=d.tint;ctx.fillRect(d.x,d.y,d.w,d.h)}
+   if(G.tide===2&&(d.tex==='marsh'||d.tex==='sand')){ctx.fillStyle='rgba(40,90,140,.20)';ctx.fillRect(d.x,d.y,d.w,d.h)}
+   if(G.tide===0&&d.tex==='water'){ctx.fillStyle='rgba(216,190,140,.14)';ctx.fillRect(d.x,d.y,d.w,d.h)}
+   ctx.restore()}
+  ctx.fillStyle=d.c2;ctx.globalAlpha=.16;for(let i=0;i<26;i++){const px=d.x+((i*397)%d.w),py=d.y+((i*613)%d.h);
+   ctx.beginPath();ctx.ellipse(px,py,120,54,(i%5),0,7);ctx.fill()}ctx.globalAlpha=1}
+ // ground texture speckle
+ for(let i=0;i<2600;i++){const gx=(i*104729)%WORLD.w,gy=(i*130363)%WORLD.h;
+  if(gx<c.x-10||gx>c.x+W+10||gy<c.y-10||gy>c.y+H+10)continue;
+  ctx.fillStyle=i%3?'rgba(246,217,138,.07)':'rgba(12,14,44,.16)';
+  ctx.beginPath();ctx.ellipse(gx,gy,7+(i%5)*3,3+(i%3)*2,i%7,0,7);ctx.fill()}
+ // river / flooded atlas
+ ctx.strokeStyle=PAT.water||'rgba(52,110,150,.95)';ctx.globalAlpha=G.tide===2?.98:.88;ctx.lineWidth=G.tide===2?150:96;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(1150,850);ctx.bezierCurveTo(1500,1100,1750,1350,2050,1600);ctx.bezierCurveTo(2250,1780,1900,2050,1600,2250);ctx.stroke();
+ ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.setLineDash([26,34]);ctx.beginPath();
+ ctx.moveTo(1150,850);ctx.bezierCurveTo(1500,1100,1750,1350,2050,1600);ctx.stroke();ctx.setLineDash([]);
+ // lantern roads
+ ctx.strokeStyle=PAT.stone||'rgba(216,190,140,.52)';ctx.globalAlpha=.92;ctx.lineWidth=34;ctx.beginPath();
+ LANDMARKS.forEach((l,i)=>i?ctx.lineTo(l.x,l.y):ctx.moveTo(l.x,l.y));ctx.stroke();
+ ctx.globalAlpha=1;ctx.strokeStyle='rgba(246,217,138,.55)';ctx.lineWidth=3;ctx.setLineDash([4,22]);ctx.beginPath();
+ LANDMARKS.forEach((l,i)=>i?ctx.lineTo(l.x,l.y):ctx.moveTo(l.x,l.y));ctx.stroke();ctx.setLineDash([]);
+ for(const f of flowers){if(f.x<c.x-20||f.x>c.x+W+20||f.y<c.y-20||f.y>c.y+H+20)continue;
+  ctx.strokeStyle='rgba(46,90,52,.55)';ctx.lineWidth=1.6;ctx.beginPath();
+  ctx.moveTo(f.x,f.y);ctx.lineTo(f.x-3,f.y-7);ctx.moveTo(f.x+3,f.y);ctx.lineTo(f.x+5,f.y-8);ctx.stroke();
+  ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y-8,3.2,0,7);ctx.fill();
+  ctx.fillStyle='#fff7dd';ctx.beginPath();ctx.arc(f.x,f.y-8,1.3,0,7);ctx.fill()}
+ for(const r of rocks){if(r.x<c.x-80||r.x>c.x+W+80||r.y<c.y-80||r.y>c.y+H+80)continue;
+  spr('rocks',r.x,r.y+14,64*r.s,r.x%2<1)}
+ // relics (tide layer)
+ for(const r of relics){if(r.got||r.tide!==G.tide)continue;if(r.x<c.x-60||r.x>c.x+W+60||r.y<c.y-60||r.y>c.y+H+60)continue;
+  const pu=1+Math.sin(G.t*4+r.x)*0.12,bobY=Math.sin(G.t*3+r.y)*4;
+  const g=ctx.createRadialGradient(r.x,r.y-18+bobY,2,r.x,r.y-18+bobY,46);
+  g.addColorStop(0,'rgba(255,233,168,.75)');g.addColorStop(1,'rgba(255,233,168,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(r.x,r.y-18+bobY,46,0,7);ctx.fill();
+  spr('relic',r.x,r.y+8+bobY,54*pu,false);
+  ctx.fillStyle='#fff2c4';ctx.font='15px serif';ctx.textAlign='center';ctx.fillText(KICON[r.k],r.x,r.y-52+bobY)}
+ // trees (sprite, district species)
+ const sorted=[...trees].sort((a,b)=>a.y-b.y);
+ for(const t of sorted){if(t.x<c.x-110||t.x>c.x+W+110||t.y<c.y-170||t.y>c.y+H+110)continue;
+  const sp=t.x>2300&&t.y>850?'violet':t.x>2300?'pine':(t.x>1150&&t.x<2300&&t.y<850)?'reeds':'oak';
+  const sway=Math.sin(G.t*1.4+t.x*.01)*1.6;
+  if(LANDMARKS.some(l=>Math.hypot(l.x-t.x,l.y-t.y)<190))continue; spr(sp,t.x+sway,t.y+16,(sp==='reeds'?84:118)*t.s,t.h>.5)}
+ // landmarks (differentiated sprite buildings)
+ LANDMARKS.forEach((l,li)=>{if(l.x<c.x-220||l.x>c.x+W+220||l.y<c.y-280||l.y>c.y+H+220)return;
+  const pulse=1+Math.sin(G.t*2+li)*0.012;
+  spr(LMART[li],l.x,l.y+44,196*pulse,false);
+  ctx.font='26px serif';ctx.textAlign='center';ctx.fillText(l.icon,l.x,l.y-168);
+  ctx.font='bold 14px Georgia';const tw=ctx.measureText(l.n).width+26;
+  ctx.fillStyle='rgba(12,10,36,.82)';ctx.beginPath();ctx.roundRect(l.x-tw/2,l.y+52,tw,26,9);ctx.fill();
+  ctx.strokeStyle='rgba(232,197,116,.65)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#f6d98a';ctx.fillText(l.n,l.x,l.y+70)});
+ for(const b of BELLS){const g=ctx.createRadialGradient(b.x,b.y-50,4,b.x,b.y-50,84);
+  g.addColorStop(0,'rgba(159,216,201,'+(0.4+Math.sin(G.t*3)*0.14)+')');g.addColorStop(1,'rgba(159,216,201,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y-50,84,0,7);ctx.fill();
+  spr('bell',b.x,b.y+30,118,false);
+  ctx.fillStyle='rgba(12,10,36,.75)';ctx.font='bold 11px Georgia';ctx.textAlign='center';
+  const tw=ctx.measureText('TIDE BELL · F').width+16;ctx.beginPath();ctx.roundRect(b.x-tw/2,b.y+36,tw,19,7);ctx.fill();
+  ctx.fillStyle='#9fd8c9';ctx.fillText('TIDE BELL · F',b.x,b.y+50)}
+ npcs.forEach((n,ni)=>{const bobY=Math.sin(G.t*2.2+ni*1.7)*2.4;
+  spr('npc'+(ni%4+1),n.x,n.y+22+bobY,86,ni%2===0);
+  ctx.font='11px Georgia';ctx.textAlign='center';const tw=ctx.measureText(n.n).width+14;
+  ctx.fillStyle='rgba(12,10,36,.75)';ctx.beginPath();ctx.roundRect(n.x-tw/2,n.y+26,tw,18,7);ctx.fill();
+  ctx.fillStyle='#e8dcbb';ctx.fillText(n.n,n.x,n.y+39)});
+ // cart
+ spr('cart',cart.x,cart.y+26,104,P.face<0);
+ // penguin easter egg (south shore)
+ const pg={x:640,y:2320};
+ spr('penguin',pg.x,pg.y+26+Math.sin(G.t*5)*3,76,Math.sin(G.t*.8)>0);
+ if(!G.penguin&&dist(P,pg)<80){G.penguin=true;G.score+=500;burst(pg.x,pg.y-30,'#f6d98a',60,280,1.4,5);sfx('quest');toast('🐧 You found <b>Pip the penguin</b>, keeper of the ninth shore. (+500)');log('Found Pip the penguin')}
+ // wisps (ghost sprites)
+ const night=G.clock<.28||G.clock>.76;
+ for(const w of wisps){const wx=w.x+Math.sin(G.t+w.ph)*36,wy=w.y+Math.cos(G.t*1.3+w.ph)*26;
+  const g=ctx.createRadialGradient(wx,wy-30,3,wx,wy-30,64);
+  g.addColorStop(0,night?'rgba(168,220,255,.65)':'rgba(168,220,255,.28)');g.addColorStop(1,'rgba(168,220,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(wx,wy-30,64,0,7);ctx.fill();
+  spr('ghost',wx,wy+22,84,wx<P.x,night?.96:.55)}
+ // player (animated sprite: bob, lean, squash, lantern glow)
+ const moving=(keys['w']||keys['a']||keys['s']||keys['d']||keys['arrowup']||keys['arrowdown']||keys['arrowleft']||keys['arrowright'])&&G.started;
+ const bob=moving?Math.abs(Math.sin(P.walk))*7:Math.sin(G.t*2.4)*2.2;
+ const lg=ctx.createRadialGradient(P.x,P.y-52,4,P.x,P.y-52,P.flare>0?340:190);
+ lg.addColorStop(0,'rgba(255,230,160,'+(P.flare>0?.75:.5)+')');lg.addColorStop(1,'rgba(255,230,160,0)');
+ ctx.fillStyle=lg;ctx.beginPath();ctx.arc(P.x,P.y-52,P.flare>0?340:190,0,7);ctx.fill();
+ ctx.save();ctx.translate(P.x,P.y+30-bob);ctx.rotate(moving?P.face*0.045:0);
+ ctx.scale(1,moving?1-Math.abs(Math.sin(P.walk))*.045:1);ctx.translate(-P.x,-(P.y+30-bob));
+ spr(heroKind,P.x,P.y+30-bob,P.riding?96:118,P.face<0);
+ ctx.restore();
+ if(P.flare>0){ctx.strokeStyle=`rgba(246,217,138,${P.flare})`;ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(P.x,P.y-30,(1.2-P.flare)*260,0,7);ctx.stroke()}
+ // FX particles + shockwave rings
+ for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=1/60;if(f.t>f.life){FX.splice(i,1);continue}
+  f.x+=f.vx/60;f.y+=f.vy/60;f.vy+=260/60;f.vx*=.985;
+  ctx.globalAlpha=1-f.t/f.life;ctx.fillStyle=f.col;ctx.beginPath();ctx.arc(f.x,f.y,f.size*(1-f.t/f.life*.6),0,7);ctx.fill()}
+ ctx.globalAlpha=1;
+ for(let i=RINGS.length-1;i>=0;i--){const r=RINGS[i];r.t+=1/60;const k=r.t/1.1;if(k>=1){RINGS.splice(i,1);continue}
+  ctx.strokeStyle=r.col;ctx.globalAlpha=(1-k)*.85;ctx.lineWidth=6*(1-k)+1.5;
+  ctx.beginPath();ctx.ellipse(r.x,r.y-20,r.max*k,r.max*k*.42,0,0,7);ctx.stroke()}
+ ctx.globalAlpha=1;
+ ctx.restore();
+ // day/night + weather overlay
+ const dark=G.clock<.25?.36:G.clock<.35?.12:G.clock<.7?0:G.clock<.8?.2:.36;
+ if(dark>0){ctx.fillStyle=`rgba(8,10,40,${dark})`;ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(P.x-c.x,P.y-c.y,40,P.x-c.x,P.y-c.y,300);
+  g.addColorStop(0,'rgba(255,220,150,.28)');g.addColorStop(1,'rgba(255,220,150,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+ {const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);
+  vg.addColorStop(0,'rgba(38,30,86,0)');vg.addColorStop(1,'rgba(8,7,34,.42)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(38,30,86,.07)';ctx.fillRect(0,0,W,H)}
+ if(G.weather==='rain'){ctx.strokeStyle='rgba(180,210,255,.55)';ctx.lineWidth=1.6;ctx.beginPath();
+  for(let i=0;i<130;i++){const rx=(i*173+G.t*620)%W,ry=(i*311+G.t*900)%H;ctx.moveTo(rx,ry);ctx.lineTo(rx-7,ry+20)}ctx.stroke()}
+ // minimap
+ const mw=190,mh=140,mx=W-mw-14,my=H-mh-52;
+ ctx.fillStyle='rgba(10,12,34,.85)';ctx.beginPath();ctx.roundRect(mx-5,my-5,mw+10,mh+10,12);ctx.fill();
+ ctx.strokeStyle='rgba(232,197,116,.55)';ctx.stroke();
+ for(const d of DISTRICTS){ctx.fillStyle=d.c;ctx.fillRect(mx+d.x/WORLD.w*mw,my+d.y/WORLD.h*mh,d.w/WORLD.w*mw,d.h/WORLD.h*mh)}
+ ctx.fillStyle='#f6d98a';for(const l of LANDMARKS){ctx.beginPath();ctx.arc(mx+l.x/WORLD.w*mw,my+l.y/WORLD.h*mh,3,0,7);ctx.fill()}
+ if(G.errand<ERRANDS.length){const e=ERRANDS[G.errand],t=LANDMARKS[G.carrying?e.to:e.from];
+  ctx.fillStyle='#ff7a5c';ctx.beginPath();ctx.arc(mx+t.x/WORLD.w*mw,my+t.y/WORLD.h*mh,5+Math.sin(G.t*5)*1.5,0,7);ctx.fill()}
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+P.x/WORLD.w*mw,my+P.y/WORLD.h*mh,4,0,7);ctx.fill();
+ ctx.fillStyle='#f3e9cf';ctx.font='bold 11px Georgia';ctx.textAlign='left';ctx.fillText('ATLAS · M',mx+4,my+15);
+ // compass arrow to errand
+ if(G.errand<ERRANDS.length&&G.started){const e=ERRANDS[G.errand],t=LANDMARKS[G.carrying?e.to:e.from];
+  const a=Math.atan2(t.y-P.y,t.x-P.x);ctx.save();ctx.translate(W/2,74);ctx.rotate(a);
+  ctx.fillStyle='#ff7a5c';ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-8,-8);ctx.lineTo(-8,8);ctx.closePath();ctx.fill();ctx.restore()}
+}
+let last=performance.now();
+function step(now){requestAnimationFrame(step);const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!G.started)G.t+=dt;
+ if(G.started&&!G.overlay){G.t+=dt;G.clock+=dt/240;if(G.clock>=1){G.clock-=1;G.day++}
+  if(Math.floor(G.t)%47===0&&Math.random()<dt*.02)G.weather=G.weather==='rain'?'clear':'rain';
+  if(G.carrying)G.errandT+=dt; if(P.flare>0)P.flare-=dt;
+  let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+  let dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+  const run=(keys['shift'])&&P.st>1;
+  let sp=P.riding?430:run?300:185; if(G.tide===2&&P.x>1100&&P.x<2350&&P.y>820&&P.y<1750)sp*=.62;
+  if(dx||dy){const m=Math.hypot(dx,dy);dx/=m;dy/=m;P.face=dx<0?-1:dx>0?1:P.face;P.walk+=dt*(run?13:9);
+   P.x=Math.max(40,Math.min(WORLD.w-40,P.x+dx*sp*dt));P.y=Math.max(40,Math.min(WORLD.h-40,P.y+dy*sp*dt));
+   G.dist+=sp*dt;if(P.riding){cart.x=P.x-30*P.face;cart.y=P.y+16}
+   if(run&&!P.riding)P.st=Math.max(0,P.st-16*dt);else P.st=Math.min(100,P.st+9*dt);
+  }else P.st=Math.min(100,P.st+13*dt);
+  // relic pickup
+  for(const r of relics)if(!r.got&&r.tide===G.tide&&dist(P,r)<42){r.got=true;G.relics++;const isNew=!G.kinds.has(r.k);
+   G.kinds.add(r.k);G.score+=20+(isNew?60:0);gainXP(8);
+   burst(r.x,r.y-20,'#ffe9a8',30,220,1,4.5);sfx('relic');toast(`${KICON[r.k]} <b>${KINDS[r.k]}</b> logged (${G.relics}/96)${isNew?' · new kind! +60':''}`);log(`Relic: ${KINDS[r.k]}`)}
+  // wisps at night
+  const night=G.clock<.28||G.clock>.76;
+  for(const w of wisps){if(w.cool>0)w.cool-=dt;
+   if(night&&w.cool<=0&&dist(P,w)<320){w.x+=(P.x-w.x)*dt*.55;w.y+=(P.y-w.y)*dt*.55;
+    if(dist(P,w)<34){P.hp-=14;w.cool=5;w.x-=160;sfx('hurt');burst(P.x,P.y-30,'#a8dcff',24,240,.8,4);toast('👻 A wisp singes your lantern! SPACE to flare. (-14 HP)');
+     if(P.hp<=0){P.hp=60;P.x=420;P.y=520;toast('🏮 You wake at the First Lantern. The atlas forgives.')}}}}
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
+  updateHUD();
+ }
+ draw();
+}
+requestAnimationFrame(step);updateHUD();
+$('heroImg').onclick=()=>{heroKind=heroKind==='hero'?'heroine':'hero';$('heroImg').src='art/'+heroKind+'.webp'};
+$('start').onclick=()=>{audio();G.started=true;$('title').style.display='none';for(const i of['banner','hud','quest','ledger','forecast','keys'])$(i).style.display='';
+ toast('🏮 Talk to <b>Mara</b> by the First Lantern (E). Follow the red compass arrow.');log('Expedition began')};
+// PixiJS ambient fireflies / drifting motes
+(async()=>{try{if(!window.PIXI)return;const app=new PIXI.Application();
+ await app.init({resizeTo:window,backgroundAlpha:0,antialias:true});
+ document.getElementById('pixi').appendChild(app.canvas);
+ const g=new PIXI.Graphics();app.stage.addChild(g);const motes=[];
+ for(let i=0;i<90;i++)motes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*2.6,ph:Math.random()*6.28,sp:.14+Math.random()*.4});
+ app.ticker.add(()=>{g.clear();const night=G.clock<.28||G.clock>.76;
+  for(const m of motes){m.y-=m.sp;m.x+=Math.sin(G.t+m.ph)*.35;if(m.y<-6){m.y=innerHeight+6;m.x=Math.random()*innerWidth}
+   const a=(night?.85:.4)*(0.55+0.45*Math.sin(G.t*2.4+m.ph));
+   g.circle(m.x,m.y,m.r).fill({color:0xffe9a8,alpha:a});
+   g.circle(m.x,m.y,m.r*3.2).fill({color:0xf6d98a,alpha:a*.14})}});
+}catch(e){console.warn('pixi',e)}})();
+// tsParticles golden dust on title
+(async()=>{try{if(!window.tsParticles)return;
+ await tsParticles.load({id:'tsp',options:{fullScreen:{enable:false},particles:{number:{value:70},color:{value:['#f6d98a','#9fd8c9','#ffffff']},
+  shape:{type:'star'},opacity:{value:{min:.25,max:.9}},size:{value:{min:1,max:3.4}},
+  move:{enable:true,speed:.7,direction:'top',outModes:'out'}},detectRetina:true}});
+}catch(e){console.warn('tsp',e)}})();
+// demo hooks for screenshots / balance sim
+window.__atlas={G,P,relics,ERRANDS,LANDMARKS,start(){G.started=true;$('title').style.display='none';for(const i of['banner','hud','quest','ledger','forecast','keys'])document.getElementById(i).style.display=''},
+ goto(x,y){P.x=x;P.y=y},setTide(t){G.tide=t},setClock(c){G.clock=c},
+ collect(n){let c=0;for(const r of relics)if(!r.got&&c<n){r.got=true;G.relics++;G.kinds.add(r.k);c++}updateHUD()},
+ overlay(k){toggleOverlay(k)},hero(k){heroKind=k},fx(){burst(P.x,P.y-40,'#f6d98a',60,320,1.4,5);ring(P.x,P.y,'#9fd8c9',420)},errand(n,carry){G.errand=n;G.carrying=!!carry;updateHUD()}};
+</script></body></html>
