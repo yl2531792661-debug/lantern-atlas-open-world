@@ -52,8 +52,15 @@ N music · Esc close panels.
 
 Errand legs total 9,727 paces: ~0.9 min pure walking, ~0.4 min by cart,
 15–25 min for a full run with collecting and dialogue. Relic layers are
-exactly 32/32/32 across the three tides. Playwright playthrough verified
-with zero console errors.
+exactly 32/32/32 across the three tides. A bot steered by real keyboard
+input completed all 8 errands in ~60 s of running with zero console
+errors and no soft-locks. Playtest fixes: talking to an NPC outranks
+mounting the cart; stamina drains at 8/s and regenerates at 18–26/s;
+night wisps number 22, hunt faster (up to 258 paces/s) and hit for 18;
+swift-delivery bonus scales with leg distance (par time from distance,
+capped at 60% of pay); surfaced relics glow with a light beam in-world
+and appear as gold diamonds on the map/minimap; ground is pre-rendered
+per tide and blitted by viewport slice, HUD updates are throttled.
 
 ## Tech
 
