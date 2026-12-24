@@ -2,11 +2,13 @@
 
 Layered design: universal skeleton (16-kind codex, live expedition ledger,
 settlement ledger, screenshot number banner, penguin easter egg) + open-world
-core (traversable 3400×2500 world, 6 districts, 12 landmarks, 8 chained
-errands, lantern-cart vehicle, minimap/full map with errand route, day/night,
+core (traversable 3400×2500 world, 6 districts, 12 landmarks, 40 chained
+errands in 5 chapters (deliveries, escorts with story rests, relic gates,
+tide rituals, 5 shield-cycling night bosses), 24 side quests, level-locked
+districts and cart/flare upgrades, lantern-cart vehicle, minimap/full map with errand route, day/night,
 rain, night wisps) + one transplanted innovation from spot-the-difference
 champions: state changes reachability, forecast before you commit — 6 tide
-bells cycle LOW/MID/HIGH tide, 96 relics in three layers of 32 surface and
+bells cycle LOW/MID/HIGH tide, 192 relics in three layers of 64 surface and
 sink, and the forecast panel states gains, losses and route conditions
 before ringing.
 
@@ -16,8 +18,12 @@ sprite-sheet of 6 seamless ground textures (grass, cobblestone, sand, marsh,
 violet steppe, water) tiled with mirroring so seams vanish; ground switches
 wet/dry with the tide. One indigo-and-gold palette across title, world, night
 and map. PixiJS fireflies, tsParticles title dust, Lucide icons, WebAudio
-synth music/effects. Playwright verified, zero console errors; balance sim:
-9,727 errand paces, relic layers 32/32/32.
+synth music/effects. Playwright verified, zero console errors; balance: 61,919 errand paces, relic layers 64/64/64, relic gates to 156/192;
+keyboard bot completed the earlier 24-errand build in 731 s (12.2 min) with zero errors;
+expanded build verified for counts/forge/boss/save-continue, human run 2+ hours
+(sim: ~123 min main+gates, 150–190 min full completion). All screen art is
+AI-painted: keepers, 5 bosses, skill effects, HUD panels, map markers,
+environment props, sun/moon/rain, hand-painted continuous map base.
 
 Playtest revision (machine playthrough, all 8 errands by keyboard bot,
 ~60 s, zero errors): NPC talk priority over cart mount; stamina drain
