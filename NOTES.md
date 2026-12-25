@@ -33,3 +33,9 @@ at 60% of pay; relic light beams + gold-diamond map/minimap markers for
 the current tide; ground pre-rendered per tide (viewport blit), HUD
 throttled to ~7/s, no backdrop blur, title particles hidden after start
 (headless software-render fps 14→22).
+
+Save-fix revision: tide-ritual bell progress (errandBells) and errand
+timer (errandT) now persist in the autosave; old saves without the
+fields load with 0 defaults. Machine-verified: rang 2 bells on a tide
+ritual, saved, reloaded, Continue restored 2/3 and the timer; an
+old-format save (fields stripped) also continued cleanly, zero errors.

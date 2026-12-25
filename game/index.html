@@ -541,13 +541,14 @@ function randomEvent(){const ev=Math.floor(Math.random()*4);
 // Save / continue (localStorage autosave)
 function saveGame(){try{localStorage.setItem('lantern-atlas-save',JSON.stringify({
  P:{x:P.x,y:P.y,hp:P.hp,st:P.st,xp:P.xp,lvl:P.lvl},heroKind,
- G:{day:G.day,clock:G.clock,tide:G.tide,score:G.score,coins:G.coins,errand:G.errand,carrying:G.carrying,
+ G:{day:G.day,clock:G.clock,tide:G.tide,score:G.score,coins:G.coins,errand:G.errand,carrying:G.carrying,errandBells:G.errandBells,errandT:G.errandT,
  relics:G.relics,kinds:[...G.kinds],bells:G.bells,wispsBanished:G.wispsBanished,dist:G.dist,
  penguin:G.penguin,sideDone:[...G.sideDone],visited:[...G.visited],bossDone:G.bossDone,
  gear:G.gear,dailyDone:G.dailyDone,log:G.log},
  got:relics.map(r=>r.got?1:0).join(''),tides:relics.map(r=>r.tide).join('')}))}catch(e){}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem('lantern-atlas-save'));if(!d)return false;
  Object.assign(P,d.P);heroKind=d.heroKind||'hero';Object.assign(G,d.G);
+ G.errandBells=Number.isFinite(d.G.errandBells)?d.G.errandBells:0;G.errandT=Number.isFinite(d.G.errandT)?d.G.errandT:0;
  G.kinds=new Set(d.G.kinds);G.sideDone=new Set(d.G.sideDone);G.visited=new Set(d.G.visited);
  G.boss=null;G.escort=null;G.attune=null;G.overlay=null;
  relics.forEach((r,i)=>{r.got=d.got[i]==='1';r.tide=+d.tides[i]});
